@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Snippet Drawer Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='2' y='3' width='16' height='14' rx='3' fill='%23c96442'/%3E%3Cpath d='M6 8h8M6 12h5' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- Supabase client. This page holds no secrets: the publishable key is public, and the database's
+     row-level security and admin checks decide what a signed-in person can see or change. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root {
+  --bg: #faf9f5; --side: #f5f4ed; --panel: #ffffff; --text: #141413; --text-2: #3d3d3a; --muted: #73726c;
+  --line: #e6e3d9; --line-strong: #d6d2c4; --hover: #eeece3; --chip: #efece3;
+  --accent: #c96442; --accent-hover: #b4573a; --accent-ink: #fff; --ring: rgba(201,100,66,.22);
+  --ok: #2e7d4f; --ok-bg: #e3f1e8; --off: #b3412e; --off-bg: #f6e4df; --warn-bg: #fbf0d8; --warn: #8a5a00;
+  --shadow: 0 1px 2px rgba(20,20,19,.04), 0 8px 28px rgba(20,20,19,.08);
+  --serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #262624; --side: #1f1e1d; --panel: #30302e; --text: #faf9f5; --text-2: #c9c7bd; --muted: #9c9a92;
+    --line: #3b3a37; --line-strong: #4a4945; --hover: #393834; --chip: #3a3935;
+    --accent: #d97757; --accent-hover: #e08a6c; --accent-ink: #1f1e1d; --ring: rgba(217,119,87,.3);
+    --ok: #7fc79a; --ok-bg: #263a2d; --off: #e0806f; --off-bg: #43302b; --warn-bg: #3d3420; --warn: #e2b866;
+    --shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 28px rgba(0,0,0,.3); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #262624; --side: #1f1e1d; --panel: #30302e; --text: #faf9f5; --text-2: #c9c7bd; --muted: #9c9a92;
+  --line: #3b3a37; --line-strong: #4a4945; --hover: #393834; --chip: #3a3935;
+  --accent: #d97757; --accent-hover: #e08a6c; --accent-ink: #1f1e1d; --ring: rgba(217,119,87,.3);
+  --ok: #7fc79a; --ok-bg: #263a2d; --off: #e0806f; --off-bg: #43302b; --warn-bg: #3d3420; --warn: #e2b866;
+  --shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 28px rgba(0,0,0,.3); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+.serif { font-family: var(--serif); font-weight: 500; letter-spacing: -.01em; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line-strong); background: var(--panel); border-radius: 9px; padding: 7px 14px; transition: background .12s, border-color .12s; }
+button:hover { background: var(--hover); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.primary:hover { background: var(--accent-hover); }
+button.ghost { border-color: transparent; background: transparent; }
+button.ghost:hover { background: var(--hover); }
+button.danger { color: var(--off); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus, select:focus, textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--ring); border-color: var(--accent); }
+input, select, textarea { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 9px; padding: 7px 10px; width: 100%; }
+textarea { resize: vertical; min-height: 64px; }
+label { display: block; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+
+/* layout */
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 24px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.brand svg { flex: none; }
+.brand small { font-family: var(--sans); font-size: 12px; color: var(--muted); font-weight: 500; border: 1px solid var(--line-strong); border-radius: 99px; padding: 1px 8px; }
+.tabs { display: flex; gap: 2px; margin-left: 18px; }
+.tabs button { border: none; background: transparent; color: var(--text-2); padding: 6px 12px; }
+.tabs button[aria-selected="true"] { background: var(--hover); color: var(--text); font-weight: 600; }
+.me { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
+.page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.page-head h1 { font-size: 28px; }
+.page-head p { margin: 2px 0 0; }
+.page-head .spacer { flex: 1; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+
+/* sign-in / gates */
+.gate { min-height: 78vh; display: grid; place-items: center; padding: 16px; }
+.gate .card { padding: 32px; max-width: 400px; width: 100%; display: grid; gap: 14px; text-align: center; }
+.gate h1 { font-size: 26px; }
+.gate .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.gate .or::before, .gate .or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.row { display: flex; gap: 8px; }
+
+/* overview */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.stat { padding: 16px 18px; }
+.stat .n { font-family: var(--serif); font-size: 30px; line-height: 1.1; margin-top: 4px; }
+.stat .l { font-size: 12.5px; color: var(--muted); }
+.bars { padding: 18px 20px; margin-top: 16px; display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 120px 1fr 48px; gap: 12px; align-items: center; font-size: 13px; }
+.bar { height: 10px; background: var(--hover); border-radius: 99px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+
+/* table */
+.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.toolbar input { max-width: 320px; }
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tbody tr { cursor: pointer; }
+.tbl tbody tr:hover td { background: var(--hover); }
+.tbl tbody tr:last-child td { border-bottom: none; }
+.tbl .email { font-weight: 500; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+.empty { padding: 36px; text-align: center; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 9px; border-radius: 99px; background: var(--chip); color: var(--text-2); white-space: nowrap; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.off { background: var(--off-bg); color: var(--off); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.meter { display: grid; gap: 4px; min-width: 110px; }
+.meter .bar { height: 6px; }
+
+/* plans */
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.plan { padding: 18px 20px; display: grid; gap: 12px; cursor: pointer; transition: border-color .12s; }
+.plan:hover { border-color: var(--line-strong); }
+.plan-head { display: flex; align-items: center; gap: 8px; }
+.plan-head h2 { font-family: var(--serif); font-weight: 500; font-size: 21px; }
+.plan-head .spacer { flex: 1; }
+.flist { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; font-size: 13px; }
+.flist li { display: flex; align-items: center; gap: 8px; }
+.flist li.no { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.tick { width: 16px; height: 16px; flex: none; }
+.limits { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.limits b { color: var(--text); font-weight: 600; }
+
+/* admins */
+.alist { padding: 6px 0; }
+.alist li { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+.alist li:last-child { border-bottom: none; }
+.alist ul { margin: 0; padding: 0; }
+.alist .spacer { flex: 1; }
+
+/* drawer */
+.scrim { position: fixed; inset: 0; background: rgba(20,20,19,.28); z-index: 20; opacity: 0; transition: opacity .18s; }
+.scrim.show { opacity: 1; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); background: var(--panel); border-left: 1px solid var(--line); z-index: 21; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .2s ease; box-shadow: var(--shadow); }
+.drawer.show { transform: none; }
+.drawer header { padding: 18px 22px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; gap: 10px; }
+.drawer header h2 { font-family: var(--serif); font-weight: 500; font-size: 21px; overflow-wrap: anywhere; }
+.drawer header .spacer { flex: 1; }
+.drawer .body { padding: 18px 22px; overflow-y: auto; display: grid; gap: 20px; flex: 1; align-content: start; }
+.drawer footer { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+.drawer footer .spacer { flex: 1; }
+.sec h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+.field { display: grid; gap: 5px; }
+.field > span { font-size: 13px; font-weight: 500; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; overflow-wrap: anywhere; }
+.feat { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.feat:last-child { border-bottom: none; }
+.feat .fname { font-weight: 500; font-size: 13.5px; }
+.feat .fdesc { font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; }
+.seg button { border: none; background: transparent; padding: 4px 10px; font-size: 12.5px; border-radius: 7px; color: var(--text-2); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+.seg button[aria-pressed="true"].on { color: var(--ok); }
+.seg button[aria-pressed="true"].offb { color: var(--off); }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.switch-row.on { border-color: var(--off); background: var(--off-bg); }
+.switch-row input { width: 16px; height: 16px; accent-color: var(--off); }
+.inherit { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.inherit input { width: auto; accent-color: var(--accent); }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: 13px; z-index: 40; transition: opacity .18s, transform .18s; pointer-events: none; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: var(--off); color: #fff; }
+.loading { padding: 40px; text-align: center; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .top { flex-wrap: wrap; padding: 10px 16px; gap: 8px; }
+  .tabs { margin-left: 0; order: 3; width: 100%; overflow-x: auto; }
+  .me .who { display: none; }
+  main { padding: 20px 16px 60px; }
+  .two { grid-template-columns: 1fr; }
+  .hide-sm { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top" id="top" hidden>
+  <div class="brand serif">
+    <svg viewBox="0 0 20 20" width="22" height="22"><rect x="2" y="3" width="16" height="14" rx="3" fill="var(--accent)"/><path d="M6 8h8M6 12h5" stroke="var(--accent-ink)" stroke-width="1.8" stroke-linecap="round"/></svg>
+    Snippet Drawer <small>Admin</small>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="users">Users</button>
+    <button role="tab" data-tab="plans">Plans</button>
+    <button role="tab" data-tab="admins">Admins</button>
+  </nav>
+  <div class="me"><span class="who" id="who"></span><button class="ghost" id="signout">Sign out</button></div>
+</header>
+
+<!-- signed out -->
+<section class="gate" id="signin" hidden>
+  <div class="card">
+    <h1 class="serif">Snippet Drawer Admin</h1>
+    <p class="muted">Sign in with an admin account to manage users and plans.</p>
+    <button class="gbtn" id="google"><svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.5-1.8.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.9 10.7a5.4 5.4 0 0 1 0-3.4V5H.9a9 9 0 0 0 0 8l3-2.3z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 .9 5l3 2.3C4.6 5.1 6.6 3.6 9 3.6z"/></svg>Continue with Google</button>
+    <div class="or">or with email</div>
+    <form class="row" id="mailform"><input type="email" id="mail" placeholder="you@example.com" required autocomplete="email"><button>Email link</button></form>
+    <p class="muted small" id="signin-msg"></p>
+  </div>
+</section>
+
+<!-- signed in, not an admin -->
+<section class="gate" id="noaccess" hidden>
+  <div class="card">
+    <h1 class="serif">No access</h1>
+    <p class="muted"><b id="noaccess-who"></b> isn't an admin. Ask an admin to add you, then sign in again.</p>
+    <button id="signout2">Sign out</button>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <!-- Overview -->
+  <section data-page="overview">
+    <div class="page-head"><div><h1 class="serif">Overview</h1><p class="muted">How Snippet Drawer accounts are doing.</p></div><span class="spacer"></span><button id="refresh">Refresh</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="card bars" id="byplan"></div>
+  </section>
+
+  <!-- Users -->
+  <section data-page="users" hidden>
+    <div class="page-head"><div><h1 class="serif">Users</h1><p class="muted">Click someone to change their plan, switch features on or off, or suspend them.</p></div></div>
+    <div class="toolbar"><input type="search" id="search" placeholder="Search by email…" aria-label="Search users by email"><span class="muted small" id="ucount"></span></div>
+    <div class="card scroll"><table class="tbl" id="users"><thead><tr><th>Email</th><th>Plan</th><th class="hide-sm">Storage</th><th class="hide-sm">Snippets</th><th class="hide-sm">Last sign-in</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- Plans -->
+  <section data-page="plans" hidden>
+    <div class="page-head"><div><h1 class="serif">Plans</h1><p class="muted">What each tier includes. New sign-ups and signed-out users get the default plan.</p></div><span class="spacer"></span><button class="primary" id="newplan">New plan</button></div>
+    <div class="plans" id="plans"></div>
+  </section>
+
+  <!-- Admins -->
+  <section data-page="admins" hidden>
+    <div class="page-head"><div><h1 class="serif">Admins</h1><p class="muted">People who can sign in here. They sign in with Google or an email link using this address.</p></div></div>
+    <div class="card alist"><ul id="admins"></ul></div>
+    <form class="toolbar" id="addadmin" style="margin-top:14px"><input type="email" id="newadmin" placeholder="teammate@example.com" required aria-label="New admin email"><button class="primary">Add admin</button></form>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-modal="true" role="dialog" aria-labelledby="d-title" hidden>
+  <header><div><h2 id="d-title"></h2><div class="muted small" id="d-sub"></div></div><span class="spacer"></span><button class="ghost" id="d-close" aria-label="Close">✕</button></header>
+  <div class="body" id="d-body"></div>
+  <footer id="d-foot"></footer>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const SUPABASE_URL = 'https://nlgurmhebjijnbdxmqat.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_4gIpNN6CKIQ9hpoSDinI0Q_96QwCcax';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MB = 1048576;
+const size = (b) => (b == null ? '–' : b >= 1073741824 ? `${+(b / 1073741824).toFixed(1)} GB` : b >= MB ? `${+(b / MB).toFixed(b >= 10 * MB ? 0 : 1)} MB` : b >= 1024 ? `${Math.round(b / 1024)} KB` : `${b} B`);
+const ago = (t) => {
+  if (!t) return 'Never';
+  const m = Math.floor((Date.now() - new Date(t)) / 60000);
+  if (m < 1) return 'Just now'; if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60); if (h < 24) return `${h} h ago`;
+  const d = Math.floor(h / 24); if (d < 30) return `${d} day${d === 1 ? '' : 's'} ago`;
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+};
+const TICK = '<svg class="tick" viewBox="0 0 16 16" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+const CROSS = '<svg class="tick" viewBox="0 0 16 16" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+
+let toastTimer;
+function toast(msg, err = false) {
+  const t = $('toast');
+  t.textContent = msg; t.classList.toggle('err', err); t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), err ? 5000 : 2600);
+}
+const friendly = (e) => {
+  const m = e?.message || String(e);
+  if (/not_admin/.test(m)) return "You're not an admin.";
+  if (/last_admin/.test(m)) return "You can't remove the last admin.";
+  if (/violates foreign key|accounts_plan_fk/.test(m)) return 'Some users are on this plan. Move them to another plan first.';
+  if (/plans_one_default|duplicate key value.*is_default/.test(m)) return 'Only one plan can be the default.';
+  if (/duplicate key/.test(m)) return 'That already exists.';
+  if (/check constraint.*plans_id|plans_id_check/.test(m)) return 'Plan ID: lowercase letters, numbers, - or _ only.';
+  return m;
+};
+
+/* ---------- state ---------- */
+let me = null;
+let features = [];
+let plans = [];
+let users = [];
+let tab = 'overview';
+
+/* ---------- sign-in ---------- */
+function show(id) { for (const s of ['signin', 'noaccess']) $(s).hidden = s !== id; $('app').hidden = $('top').hidden = id !== 'app'; }
+$('google').addEventListener('click', async () => {
+  const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) $('signin-msg').textContent = error.message;
+});
+$('mailform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('signin-msg').textContent = 'Sending…';
+  const { error } = await db.auth.signInWithOtp({ email: $('mail').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+  $('signin-msg').textContent = error ? (/signups not allowed|not found/i.test(error.message) ? 'No account with that email. Sign in with Google instead.' : error.message) : 'Check your email for the sign-in link, and open it in this browser.';
+});
+for (const b of ['signout', 'signout2']) $(b).addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+
+async function start(session) {
+  if (!session) { show('signin'); return; }
+  me = session.user;
+  const { data: isAdmin, error } = await db.rpc('is_admin');
+  if (error || !isAdmin) { $('noaccess-who').textContent = me.email; show('noaccess'); return; }
+  $('who').textContent = me.email;
+  show('app');
+  await loadCatalog();
+  go(location.hash.slice(1) || 'overview');
+}
+
+/* ---------- navigation ---------- */
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
+function go(t) {
+  if (!['overview', 'users', 'plans', 'admins'].includes(t)) t = 'overview';
+  tab = t;
+  history.replaceState(null, '', `#${t}`);
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  document.querySelectorAll('[data-page]').forEach((p) => { p.hidden = p.dataset.page !== t; });
+  ({ overview: loadOverview, users: loadUsers, plans: renderPlans, admins: loadAdmins })[t]();
+}
+
+async function loadCatalog() {
+  const [f, p] = await Promise.all([db.from('features').select('*').order('sort'), db.from('plans').select('*').order('sort')]);
+  if (f.error || p.error) { toast(friendly(f.error || p.error), true); return; }
+  features = f.data; plans = p.data;
+}
+const planById = (id) => plans.find((p) => p.id === id);
+
+/* ---------- overview ---------- */
+$('refresh').addEventListener('click', loadOverview);
+async function loadOverview() {
+  $('stats').innerHTML = '<div class="loading">Loading…</div>';
+  const { data: s, error } = await db.rpc('admin_stats');
+  if (error) { $('stats').innerHTML = `<div class="empty">${esc(friendly(error))}</div>`; return; }
+  const tiles = [['Users', s.users], ['New in 7 days', s.new_7d], ['Active in 7 days', s.active_7d], ['Suspended', s.suspended], ['Snippets synced', s.snippets], ['Pictures & files', size(s.storage_used)]];
+  $('stats').innerHTML = tiles.map(([l, n]) => `<div class="card stat"><div class="l">${esc(l)}</div><div class="n">${esc(n)}</div></div>`).join('');
+  const max = Math.max(1, ...Object.values(s.by_plan || {}));
+  $('byplan').innerHTML = `<h3 class="small muted" style="margin:0 0 4px">Users per plan</h3>` + plans.map((p) => {
+    const n = s.by_plan?.[p.id] || 0;
+    return `<div class="bar-row"><span>${esc(p.name)}${p.is_default ? ' <span class="pill">default</span>' : ''}</span><div class="bar"><span style="width:${(n / max) * 100}%"></span></div><span style="text-align:right">${n}</span></div>`;
+  }).join('');
+}
+
+/* ---------- users ---------- */
+let searchTimer;
+$('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadUsers, 250); });
+function effective(u) {
+  const p = planById(u.plan) || {};
+  const feats = Object.fromEntries(features.map((f) => [f.key, u.overrides?.[f.key] ?? p.features?.[f.key] ?? false]));
+  return { feats, storage: u.storage_limit ?? p.storage_limit, max: u.max_snippets ?? p.max_snippets };
+}
+async function loadUsers() {
+  const tb = $('users').tBodies[0];
+  tb.innerHTML = '<tr><td colspan="6" class="loading">Loading…</td></tr>';
+  const { data, error } = await db.rpc('admin_users', { p_search: $('search').value.trim() });
+  if (error) { tb.innerHTML = `<tr><td colspan="6" class="empty">${esc(friendly(error))}</td></tr>`; return; }
+  users = data;
+  $('ucount').textContent = `${data.length} user${data.length === 1 ? '' : 's'}${data.length === 500 ? ' (first 500)' : ''}`;
+  if (!data.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No users found.</td></tr>'; return; }
+  tb.innerHTML = data.map((u) => {
+    const e = effective(u);
+    const pct = e.storage ? Math.min(100, (u.used / e.storage) * 100) : 0;
+    const overrides = Object.keys(u.overrides || {}).length + (u.storage_limit != null) + (u.max_snippets != null);
+    return `<tr data-id="${esc(u.user_id)}" tabindex="0">
+      <td><div class="email">${esc(u.email || '(no email)')}</div><div class="muted small">${esc(u.provider === 'google' ? 'Google' : 'Email')} · joined ${esc(ago(u.created_at))}</div></td>
+      <td>${esc(planById(u.plan)?.name || u.plan || '–')}${overrides ? ` <span class="pill warn" title="Has its own settings on top of the plan">+${overrides} custom</span>` : ''}</td>
+      <td class="hide-sm"><div class="meter"><span class="small">${size(u.used)} of ${size(e.storage)}</span><div class="bar"><span style="width:${pct}%"></span></div></div></td>
+      <td class="hide-sm">${u.snippets}${e.max != null ? ` <span class="muted">/ ${e.max}</span>` : ''}</td>
+      <td class="hide-sm">${esc(ago(u.last_sign_in_at))}</td>
+      <td>${u.disabled ? '<span class="pill off">Suspended</span>' : '<span class="pill ok">Active</span>'}</td></tr>`;
+  }).join('');
+}
+$('users').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) editUser(tr.dataset.id); });
+$('users').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) editUser(tr.dataset.id); } });
+
+function editUser(id) {
+  const u = users.find((x) => x.user_id === id);
+  if (!u) return;
+  const draft = { plan: u.plan || plans.find((p) => p.is_default)?.id, overrides: { ...(u.overrides || {}) }, storage_limit: u.storage_limit, max_snippets: u.max_snippets, disabled: !!u.disabled, note: u.note || '' };
+  const render = () => {
+    const p = planById(draft.plan) || {};
+    $('d-body').innerHTML = `
+      <dl class="meta"><dt>Signed in with</dt><dd>${esc(u.provider === 'google' ? 'Google' : 'Email')}</dd><dt>Joined</dt><dd>${esc(new Date(u.created_at).toLocaleString())}</dd><dt>Last sign-in</dt><dd>${esc(ago(u.last_sign_in_at))}</dd><dt>Using</dt><dd>${u.snippets} snippets · ${size(u.used)} of pictures and files</dd></dl>
+      <label class="field"><span>Plan</span><select id="u-plan">${plans.map((x) => `<option value="${esc(x.id)}" ${x.id === draft.plan ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <div class="sec"><h3>Features</h3>${features.map((f) => {
+        const ov = draft.overrides[f.key];
+        const planOn = !!p.features?.[f.key];
+        return `<div class="feat"><div><div class="fname">${esc(f.name)}</div><div class="fdesc">${esc(f.description)}</div></div>
+          <div class="seg" role="group" aria-label="${esc(f.name)}" data-feat="${esc(f.key)}">
+            <button type="button" data-v="plan" aria-pressed="${ov === undefined}">Plan · ${planOn ? 'on' : 'off'}</button>
+            <button type="button" data-v="on" class="on" aria-pressed="${ov === true}">On</button>
+            <button type="button" data-v="off" class="offb" aria-pressed="${ov === false}">Off</button></div></div>`;
+      }).join('')}</div>
+      <div class="sec"><h3>Limits</h3><div class="two">
+        <div class="field"><span>Storage (MB)</span><input type="number" min="0" step="1" id="u-storage" value="${draft.storage_limit != null ? Math.round(draft.storage_limit / MB) : ''}" placeholder="${Math.round((p.storage_limit || 0) / MB)}" ${draft.storage_limit == null ? 'disabled' : ''}>
+          <label class="inherit"><input type="checkbox" id="u-storage-plan" ${draft.storage_limit == null ? 'checked' : ''}> Use the plan's (${size(p.storage_limit)})</label></div>
+        <div class="field"><span>Max snippets</span><input type="number" min="0" step="1" id="u-max" value="${draft.max_snippets ?? ''}" placeholder="${p.max_snippets ?? 'Unlimited'}" ${draft.max_snippets == null ? 'disabled' : ''}>
+          <label class="inherit"><input type="checkbox" id="u-max-plan" ${draft.max_snippets == null ? 'checked' : ''}> Use the plan's (${p.max_snippets ?? 'unlimited'})</label></div>
+      </div></div>
+      <label class="switch-row ${draft.disabled ? 'on' : ''}"><input type="checkbox" id="u-disabled" ${draft.disabled ? 'checked' : ''}><div><b>Suspend this account</b><div class="small muted">Sync stops. Their snippets stay on their computer.</div></div></label>
+      <label class="field"><span>Private note</span><textarea id="u-note" placeholder="Only admins see this">${esc(draft.note)}</textarea></label>`;
+  };
+  openDrawer(u.email || '(no email)', `User ID <span class="mono">${esc(u.user_id)}</span>`, render,
+    `<span class="spacer"></span><button type="button" data-close>Cancel</button><button type="button" class="primary" id="u-save">Save</button>`);
+  const body = $('d-body');
+  body.onclick = (e) => {
+    const b = e.target.closest('.seg button');
+    if (!b) return;
+    const k = b.parentElement.dataset.feat;
+    if (b.dataset.v === 'plan') delete draft.overrides[k]; else draft.overrides[k] = b.dataset.v === 'on';
+    render();
+  };
+  body.onchange = (e) => {
+    const t = e.target;
+    if (t.id === 'u-plan') { draft.plan = t.value; render(); }
+    if (t.id === 'u-storage-plan') { draft.storage_limit = t.checked ? null : (planById(draft.plan)?.storage_limit ?? 0); render(); }
+    if (t.id === 'u-max-plan') { draft.max_snippets = t.checked ? null : (planById(draft.plan)?.max_snippets ?? 100); render(); }
+    if (t.id === 'u-disabled') { draft.disabled = t.checked; render(); }
+  };
+  body.oninput = (e) => {
+    const t = e.target;
+    if (t.id === 'u-storage') draft.storage_limit = t.value === '' ? 0 : Math.round(Number(t.value) * MB);
+    if (t.id === 'u-max') draft.max_snippets = t.value === '' ? 0 : Math.max(0, Math.round(Number(t.value)));
+    if (t.id === 'u-note') draft.note = t.value;
+  };
+  $('u-save').onclick = async () => {
+    $('u-save').disabled = true;
+    const { error } = await db.rpc('admin_update_user', { p_user: u.user_id, p_plan: draft.plan, p_overrides: draft.overrides, p_storage_limit: draft.storage_limit, p_max_snippets: draft.max_snippets, p_disabled: draft.disabled, p_note: draft.note });
+    $('u-save').disabled = false;
+    if (error) { toast(friendly(error), true); return; }
+    toast('Saved. Their extension picks it up within 5 minutes.');
+    closeDrawer();
+    loadUsers();
+  };
+}
+
+/* ---------- plans ---------- */
+function renderPlans() {
+  $('plans').innerHTML = plans.map((p) => `
+    <article class="card plan" data-plan="${esc(p.id)}" tabindex="0">
+      <div class="plan-head"><h2>${esc(p.name)}</h2>${p.is_default ? '<span class="pill ok">Default</span>' : ''}<span class="spacer"></span><span class="mono muted">${esc(p.id)}</span></div>
+      ${p.description ? `<p class="muted small" style="margin:0">${esc(p.description)}</p>` : ''}
+      <ul class="flist">${features.map((f) => `<li class="${p.features?.[f.key] ? '' : 'no'}">${p.features?.[f.key] ? TICK : CROSS}${esc(f.name)}</li>`).join('')}</ul>
+      <div class="limits"><span>Storage <b>${size(p.storage_limit)}</b></span><span>Snippets <b>${p.max_snippets ?? 'Unlimited'}</b></span></div>
+    </article>`).join('') || '<div class="empty">No plans yet.</div>';
+}
+$('plans').addEventListener('click', (e) => { const c = e.target.closest('[data-plan]'); if (c) editPlan(c.dataset.plan); });
+$('plans').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-plan]'); if (c) editPlan(c.dataset.plan); } });
+$('newplan').addEventListener('click', () => editPlan(null));
+
+function editPlan(id) {
+  const old = id ? planById(id) : null;
+  const d = old ? structuredClone(old) : { id: '', name: '', description: '', features: Object.fromEntries(features.map((f) => [f.key, true])), storage_limit: 50 * MB, max_snippets: null, is_default: false, sort: (Math.max(0, ...plans.map((p) => p.sort)) + 1) };
+  const render = () => {
+    $('d-body').innerHTML = `
+      <div class="two"><label class="field"><span>Name</span><input id="p-name" value="${esc(d.name)}" placeholder="e.g. Team" required></label>
+        <label class="field"><span>Plan ID</span><input id="p-id" class="mono" value="${esc(d.id)}" placeholder="e.g. team" ${old ? 'disabled' : ''}></label></div>
+      <label class="field"><span>Description</span><input id="p-desc" value="${esc(d.description)}" placeholder="Shown to admins"></label>
+      <div class="sec"><h3>Features included</h3>${features.map((f) => `<label class="check"><input type="checkbox" data-pf="${esc(f.key)}" ${d.features?.[f.key] ? 'checked' : ''}><div><div class="fname" style="font-weight:500">${esc(f.name)}</div><div class="small muted">${esc(f.description)}</div></div></label>`).join('')}</div>
+      <div class="sec"><h3>Limits</h3><div class="two">
+        <label class="field"><span>Storage (MB)</span><input type="number" min="0" step="1" id="p-storage" value="${Math.round(d.storage_limit / MB)}"></label>
+        <label class="field"><span>Max snippets</span><input type="number" min="0" step="1" id="p-max" value="${d.max_snippets ?? ''}" placeholder="Unlimited"></label></div></div>
+      <label class="check"><input type="checkbox" id="p-default" ${d.is_default ? 'checked' : ''} ${old?.is_default ? 'disabled' : ''}><div><div style="font-weight:500">Default plan</div><div class="small muted">${old?.is_default ? 'To change the default, make another plan the default.' : 'New sign-ups and signed-out users get this plan.'}</div></div></label>`;
+  };
+  openDrawer(old ? `Edit ${old.name}` : 'New plan', old ? 'Changes apply to everyone on this plan (except their own overrides).' : '', render,
+    `${old && !old.is_default ? '<button type="button" class="danger" id="p-del">Delete plan</button>' : ''}<span class="spacer"></span><button type="button" data-close>Cancel</button><button type="button" class="primary" id="p-save">${old ? 'Save' : 'Create plan'}</button>`);
+  const body = $('d-body');
+  body.oninput = body.onchange = (e) => {
+    const t = e.target;
+    if (t.dataset.pf) d.features[t.dataset.pf] = t.checked;
+    if (t.id === 'p-name') { d.name = t.value; if (!old && !body.querySelector('#p-id').dataset.touched) { d.id = t.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32); body.querySelector('#p-id').value = d.id; } }
+    if (t.id === 'p-id') { t.dataset.touched = '1'; d.id = t.value.trim(); }
+    if (t.id === 'p-desc') d.description = t.value;
+    if (t.id === 'p-storage') d.storage_limit = Math.max(0, Math.round(Number(t.value || 0) * MB));
+    if (t.id === 'p-max') d.max_snippets = t.value === '' ? null : Math.max(0, Math.round(Number(t.value)));
+    if (t.id === 'p-default') d.is_default = t.checked;
+  };
+  $('p-save').onclick = async () => {
+    if (!d.name.trim()) { toast('Give the plan a name.', true); return; }
+    if (!/^[a-z0-9_-]{1,32}$/.test(d.id)) { toast('Plan ID: lowercase letters, numbers, - or _ only.', true); return; }
+    $('p-save').disabled = true;
+    const row = { name: d.name.trim(), description: d.description.trim(), features: d.features, storage_limit: d.storage_limit, max_snippets: d.max_snippets, sort: d.sort };
+    let error;
+    if (d.is_default && !old?.is_default) { // only one default: clear the old one first
+      ({ error } = await db.from('plans').update({ is_default: false }).eq('is_default', true));
+    }
+    if (!error) ({ error } = old ? await db.from('plans').update({ ...row, is_default: d.is_default }).eq('id', old.id) : await db.from('plans').insert({ ...row, id: d.id, is_default: d.is_default }));
+    $('p-save').disabled = false;
+    if (error) { toast(friendly(error), true); await loadCatalog(); return; }
+    toast(old ? 'Plan saved.' : 'Plan created.');
+    closeDrawer();
+    await loadCatalog(); renderPlans();
+  };
+  $('p-del')?.addEventListener('click', async () => {
+    if (!confirm(`Delete the ${old.name} plan?`)) return;
+    const { error } = await db.from('plans').delete().eq('id', old.id);
+    if (error) { toast(friendly(error), true); return; }
+    toast('Plan deleted.');
+    closeDrawer();
+    await loadCatalog(); renderPlans();
+  });
+}
+
+/* ---------- admins ---------- */
+async function loadAdmins() {
+  $('admins').innerHTML = '<li class="loading">Loading…</li>';
+  const { data, error } = await db.from('admins').select('*').order('added_at');
+  if (error) { $('admins').innerHTML = `<li class="empty">${esc(friendly(error))}</li>`; return; }
+  $('admins').innerHTML = data.map((a) => `<li><div><div style="font-weight:500">${esc(a.email)}${a.email === me.email?.toLowerCase() ? ' <span class="pill">you</span>' : ''}</div>
+    <div class="small muted">Added ${esc(ago(a.added_at))}${a.added_by ? ` by ${esc(a.added_by)}` : ''}</div></div><span class="spacer"></span>
+    <button class="ghost danger" data-remove="${esc(a.email)}" ${data.length === 1 ? 'disabled title="There must be at least one admin"' : ''}>Remove</button></li>`).join('');
+}
+$('admins').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-remove]');
+  if (!b) return;
+  const email = b.dataset.remove;
+  if (!confirm(email === me.email?.toLowerCase() ? 'Remove yourself as an admin? You\'ll lose access to this page.' : `Remove ${email} as an admin?`)) return;
+  const { error } = await db.from('admins').delete().eq('email', email);
+  if (error) { toast(friendly(error), true); return; }
+  if (email === me.email?.toLowerCase()) { location.reload(); return; }
+  toast('Admin removed.'); loadAdmins();
+});
+$('addadmin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('newadmin').value.trim().toLowerCase();
+  const { error } = await db.from('admins').insert({ email, added_by: me.email });
+  if (error) { toast(friendly(error), true); return; }
+  $('newadmin').value = '';
+  toast(`${email} can now sign in here.`); loadAdmins();
+});
+
+/* ---------- drawer ---------- */
+let lastFocus = null;
+function openDrawer(title, sub, render, foot) {
+  lastFocus = document.activeElement;
+  $('d-title').textContent = title;
+  $('d-sub').innerHTML = sub;
+  render();
+  $('d-foot').innerHTML = foot;
+  $('scrim').hidden = $('drawer').hidden = false;
+  requestAnimationFrame(() => { $('scrim').classList.add('show'); $('drawer').classList.add('show'); });
+  setTimeout(() => $('drawer').querySelector('input:not([disabled]), select, button')?.focus(), 220);
+}
+function closeDrawer() {
+  $('scrim').classList.remove('show'); $('drawer').classList.remove('show');
+  setTimeout(() => { $('scrim').hidden = $('drawer').hidden = true; $('d-body').onclick = $('d-body').oninput = $('d-body').onchange = null; }, 200);
+  lastFocus?.focus?.();
+}
+$('scrim').addEventListener('click', closeDrawer);
+$('d-close').addEventListener('click', closeDrawer);
+$('d-foot').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeDrawer(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('drawer').hidden) closeDrawer(); });
+
+/* ---------- go ---------- */
+db.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') show('signin'); });
+db.auth.getSession().then(({ data }) => start(data.session));
+</script>
+</body>
+</html>
