@@ -398,7 +398,7 @@ function editUser(id) {
   const render = () => {
     const p = planById(draft.plan) || {};
     $('d-body').innerHTML = `
-      <dl class="meta"><dt>Signed in with</dt><dd>${esc(u.provider === 'google' ? 'Google' : 'Email')}</dd><dt>Joined</dt><dd>${esc(new Date(u.created_at).toLocaleString())}</dd><dt>Last sign-in</dt><dd>${esc(ago(u.last_sign_in_at))}</dd><dt>Using</dt><dd>${u.snippets} snippets · ${size(u.used)} of pictures and files</dd></dl>
+      <dl class="meta"><dt>Signed in with</dt><dd>${esc(u.provider === 'google' ? 'Google' : 'Email')}</dd><dt>Joined</dt><dd>${esc(new Date(u.created_at).toLocaleString())}</dd><dt>Last sign-in</dt><dd>${esc(ago(u.last_sign_in_at))}</dd><dt>Using</dt><dd>${u.snippets} snippets · ${size(u.used)} of pictures and files</dd><dt>Shared folders</dt><dd>Owns ${u.shared_owned ?? 0} · Member of ${u.shared_member ?? 0}</dd></dl>
       <label class="field"><span>Plan</span><select id="u-plan">${plans.map((x) => `<option value="${esc(x.id)}" ${x.id === draft.plan ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <div class="sec"><h3>Features</h3>${features.map((f) => {
         const ov = draft.overrides[f.key];
@@ -459,7 +459,7 @@ function renderPlans() {
       <div class="plan-head"><h2>${esc(p.name)}</h2>${p.is_default ? '<span class="pill ok">Default</span>' : ''}<span class="spacer"></span><span class="mono muted">${esc(p.id)}</span></div>
       ${p.description ? `<p class="muted small" style="margin:0">${esc(p.description)}</p>` : ''}
       <ul class="flist">${features.map((f) => `<li class="${p.features?.[f.key] ? '' : 'no'}">${p.features?.[f.key] ? TICK : CROSS}${esc(f.name)}</li>`).join('')}</ul>
-      <div class="limits"><span>Storage <b>${size(p.storage_limit)}</b></span><span>Snippets <b>${p.max_snippets ?? 'Unlimited'}</b></span></div>
+      <div class="limits"><span>Storage <b>${size(p.storage_limit)}</b></span><span>Snippets <b>${p.max_snippets ?? 'Unlimited'}</b></span><span>Shared folders <b>${p.max_shared_folders ?? 'Unlimited'}</b></span><span>People per folder <b>${p.max_members ?? 'Unlimited'}</b></span></div>
     </article>`).join('') || '<div class="empty">No plans yet.</div>';
 }
 $('plans').addEventListener('click', (e) => { const c = e.target.closest('[data-plan]'); if (c) editPlan(c.dataset.plan); });
@@ -468,7 +468,7 @@ $('newplan').addEventListener('click', () => editPlan(null));
 
 function editPlan(id) {
   const old = id ? planById(id) : null;
-  const d = old ? structuredClone(old) : { id: '', name: '', description: '', features: Object.fromEntries(features.map((f) => [f.key, true])), storage_limit: 50 * MB, max_snippets: null, is_default: false, sort: (Math.max(0, ...plans.map((p) => p.sort)) + 1) };
+  const d = old ? structuredClone(old) : { id: '', name: '', description: '', features: Object.fromEntries(features.map((f) => [f.key, true])), storage_limit: 50 * MB, max_snippets: null, max_shared_folders: null, max_members: null, is_default: false, sort: (Math.max(0, ...plans.map((p) => p.sort)) + 1) };
   const render = () => {
     $('d-body').innerHTML = `
       <div class="two"><label class="field"><span>Name</span><input id="p-name" value="${esc(d.name)}" placeholder="e.g. Team" required></label>
@@ -477,7 +477,9 @@ function editPlan(id) {
       <div class="sec"><h3>Features included</h3>${features.map((f) => `<label class="check"><input type="checkbox" data-pf="${esc(f.key)}" ${d.features?.[f.key] ? 'checked' : ''}><div><div class="fname" style="font-weight:500">${esc(f.name)}</div><div class="small muted">${esc(f.description)}</div></div></label>`).join('')}</div>
       <div class="sec"><h3>Limits</h3><div class="two">
         <label class="field"><span>Storage (MB)</span><input type="number" min="0" step="1" id="p-storage" value="${Math.round(d.storage_limit / MB)}"></label>
-        <label class="field"><span>Max snippets</span><input type="number" min="0" step="1" id="p-max" value="${d.max_snippets ?? ''}" placeholder="Unlimited"></label></div></div>
+        <label class="field"><span>Max snippets</span><input type="number" min="0" step="1" id="p-max" value="${d.max_snippets ?? ''}" placeholder="Unlimited"></label>
+        <label class="field"><span>Max shared folders</span><input type="number" min="0" step="1" id="p-max-folders" value="${d.max_shared_folders ?? ''}" placeholder="Unlimited"></label>
+        <label class="field"><span>Max people per folder</span><input type="number" min="0" step="1" id="p-max-members" value="${d.max_members ?? ''}" placeholder="Unlimited"></label></div></div>
       <label class="check"><input type="checkbox" id="p-default" ${d.is_default ? 'checked' : ''} ${old?.is_default ? 'disabled' : ''}><div><div style="font-weight:500">Default plan</div><div class="small muted">${old?.is_default ? 'To change the default, make another plan the default.' : 'New sign-ups and signed-out users get this plan.'}</div></div></label>`;
   };
   openDrawer(old ? `Edit ${old.name}` : 'New plan', old ? 'Changes apply to everyone on this plan (except their own overrides).' : '', render,
@@ -491,13 +493,15 @@ function editPlan(id) {
     if (t.id === 'p-desc') d.description = t.value;
     if (t.id === 'p-storage') d.storage_limit = Math.max(0, Math.round(Number(t.value || 0) * MB));
     if (t.id === 'p-max') d.max_snippets = t.value === '' ? null : Math.max(0, Math.round(Number(t.value)));
+    if (t.id === 'p-max-folders') d.max_shared_folders = t.value === '' ? null : Math.max(0, Math.round(Number(t.value)));
+    if (t.id === 'p-max-members') d.max_members = t.value === '' ? null : Math.max(0, Math.round(Number(t.value)));
     if (t.id === 'p-default') d.is_default = t.checked;
   };
   $('p-save').onclick = async () => {
     if (!d.name.trim()) { toast('Give the plan a name.', true); return; }
     if (!/^[a-z0-9_-]{1,32}$/.test(d.id)) { toast('Plan ID: lowercase letters, numbers, - or _ only.', true); return; }
     $('p-save').disabled = true;
-    const row = { name: d.name.trim(), description: d.description.trim(), features: d.features, storage_limit: d.storage_limit, max_snippets: d.max_snippets, sort: d.sort };
+    const row = { name: d.name.trim(), description: d.description.trim(), features: d.features, storage_limit: d.storage_limit, max_snippets: d.max_snippets, max_shared_folders: d.max_shared_folders ?? null, max_members: d.max_members ?? null, sort: d.sort };
     let error;
     if (d.is_default && !old?.is_default) { // only one default: clear the old one first
       ({ error } = await db.from('plans').update({ is_default: false }).eq('is_default', true));
