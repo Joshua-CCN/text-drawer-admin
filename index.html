@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Snippet Drawer Admin</title>
+<title>Text Drawer Admin</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='2' y='3' width='16' height='14' rx='3' fill='%23c96442'/%3E%3Cpath d='M6 8h8M6 12h5' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <!-- Supabase client. This page holds no secrets: the publishable key is public, and the database's
      row-level security and admin checks decide what a signed-in person can see or change. -->
@@ -191,7 +191,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
 <header class="top" id="top" hidden>
   <div class="brand serif">
     <svg viewBox="0 0 20 20" width="22" height="22"><rect x="2" y="3" width="16" height="14" rx="3" fill="var(--accent)"/><path d="M6 8h8M6 12h5" stroke="var(--accent-ink)" stroke-width="1.8" stroke-linecap="round"/></svg>
-    Snippet Drawer <small>Admin</small>
+    Text Drawer <small>Admin</small>
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
@@ -205,7 +205,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
 <!-- signed out -->
 <section class="gate" id="signin" hidden>
   <div class="card">
-    <h1 class="serif">Snippet Drawer Admin</h1>
+    <h1 class="serif">Text Drawer Admin</h1>
     <p class="muted">Sign in with an admin account to manage users and plans.</p>
     <button class="gbtn" id="google"><svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.2l-2.9-2.2c-.8.5-1.8.9-3.1.9-2.4 0-4.4-1.6-5.1-3.8H.9v2.3A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.9 10.7a5.4 5.4 0 0 1 0-3.4V5H.9a9 9 0 0 0 0 8l3-2.3z"/><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 .9 5l3 2.3C4.6 5.1 6.6 3.6 9 3.6z"/></svg>Continue with Google</button>
     <div class="or">or with email</div>
@@ -226,7 +226,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
 <main id="app" hidden>
   <!-- Overview -->
   <section data-page="overview">
-    <div class="page-head"><div><h1 class="serif">Overview</h1><p class="muted">How Snippet Drawer accounts are doing.</p></div><span class="spacer"></span><button id="refresh">Refresh</button></div>
+    <div class="page-head"><div><h1 class="serif">Overview</h1><p class="muted">How Text Drawer accounts are doing.</p></div><span class="spacer"></span><button id="refresh">Refresh</button></div>
     <div class="stats" id="stats"></div>
     <div class="card bars" id="byplan"></div>
     <div class="card bars" id="hosting"></div>
