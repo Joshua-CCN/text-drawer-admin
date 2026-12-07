@@ -493,8 +493,8 @@ function editPlan(id) {
         <label class="field"><span>Storage (MB)</span><input type="number" min="0" step="1" id="p-storage" value="${Math.round(d.storage_limit / MB)}"></label>
         <label class="field"><span>Max snippets</span><input type="number" min="0" step="1" id="p-max" value="${d.max_snippets ?? ''}" placeholder="Unlimited"></label>
         <label class="field"><span>Max shared folders</span><input type="number" min="0" step="1" id="p-max-folders" value="${d.max_shared_folders ?? ''}" placeholder="Unlimited"></label>
-        <label class="field"><span>Max boards</span><input type="number" min="0" step="1" id="p-max-boards" value="${d.max_boards ?? ''}" placeholder="Unlimited"></label>
-        <label class="field"><span>Max people per folder</span><input type="number" min="0" step="1" id="p-max-members" value="${d.max_members ?? ''}" placeholder="Unlimited"></label></div></div>
+        <label class="field"><span>Max people per folder</span><input type="number" min="0" step="1" id="p-max-members" value="${d.max_members ?? ''}" placeholder="Unlimited"></label>
+        <label class="field"><span>Max boards</span><input type="number" min="0" step="1" id="p-max-boards" value="${d.max_boards ?? ''}" placeholder="Unlimited"></label></div></div>
       <label class="check"><input type="checkbox" id="p-default" ${d.is_default ? 'checked' : ''} ${old?.is_default ? 'disabled' : ''}><div><div style="font-weight:500">Default plan</div><div class="small muted">${old?.is_default ? 'To change the default, make another plan the default.' : 'New sign-ups and signed-out users get this plan.'}</div></div></label>`;
   };
   openDrawer(old ? `Edit ${old.name}` : 'New plan', old ? 'Changes apply to everyone on this plan (except their own overrides).' : '', render,
