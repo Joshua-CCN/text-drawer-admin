@@ -127,7 +127,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
 .flist li { display: flex; align-items: center; gap: 8px; }
 .flist li.no { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
 .tick { width: 16px; height: 16px; flex: none; }
-.limits { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.limits { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
 .limits b { color: var(--text); font-weight: 600; }
 
 /* admins */
@@ -473,7 +473,7 @@ function renderPlans() {
       <div class="plan-head"><h2>${esc(p.name)}</h2>${p.is_default ? '<span class="pill ok">Default</span>' : ''}<span class="spacer"></span><span class="mono muted">${esc(p.id)}</span></div>
       ${p.description ? `<p class="muted small" style="margin:0">${esc(p.description)}</p>` : ''}
       <ul class="flist">${features.map((f) => `<li class="${p.features?.[f.key] ? '' : 'no'}">${p.features?.[f.key] ? TICK : CROSS}${esc(f.name)}</li>`).join('')}</ul>
-      <div class="limits"><span>Storage <b>${size(p.storage_limit)}</b></span><span>Snippets <b>${p.max_snippets ?? 'Unlimited'}</b></span><span>Shared folders <b>${p.max_shared_folders ?? 'Unlimited'}</b></span><span>Boards <b>${p.max_boards ?? 'Unlimited'}</b></span><span>People per folder <b>${p.max_members ?? 'Unlimited'}</b></span></div>
+      <div class="limits"><span>Storage <b>${size(p.storage_limit)}</b></span><span>Snippets <b>${p.max_snippets ?? 'Unlimited'}</b></span><span>Shared folders <b>${p.max_shared_folders ?? 'Unlimited'}</b></span><span>People per folder <b>${p.max_members ?? 'Unlimited'}</b></span><span>Boards <b>${p.max_boards ?? 'Unlimited'}</b></span></div>
     </article>`).join('') || '<div class="empty">No plans yet.</div>';
 }
 $('plans').addEventListener('click', (e) => { const c = e.target.closest('[data-plan]'); if (c) editPlan(c.dataset.plan); });
